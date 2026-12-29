@@ -207,7 +207,7 @@ fun QuranReaderScreen(
         viewModel.audioManager.isSectionDownloaded(settings.reciter, section)
     }
     val isDownloading = audioState.downloadingSectionId == section.id
-    val isPlayingSection = audioState.isPlaying && audioState.activeQuranSectionId == section.id
+    val isPlayingSection = (audioState.isPlaying || audioState.isBuffering) && audioState.activeQuranSectionId == section.id
 
     LaunchedEffect(section.id) {
         viewModel.recordLastQuran(section.id)

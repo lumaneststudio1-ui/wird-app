@@ -6,7 +6,10 @@
 # WorkManager
 -keep class com.alisalah.wird.reminders.** { *; }
 
-# Media3
+# Media3 ExoPlayer & Extractors
+-keep class androidx.media3.exoplayer.** { *; }
+-keep class androidx.media3.datasource.** { *; }
+-keep class androidx.media3.extractor.** { *; }
 -dontwarn androidx.media3.**
 
 # AppWidget & Receivers

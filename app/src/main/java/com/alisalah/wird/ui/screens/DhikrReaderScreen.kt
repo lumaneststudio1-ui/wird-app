@@ -36,6 +36,7 @@ import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.CenterFocusStrong
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
@@ -46,6 +47,7 @@ import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material.icons.rounded.ViewAgenda
 import androidx.compose.material.icons.rounded.ViewCarousel
 import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -166,6 +168,10 @@ fun DhikrReaderScreen(
     }
 
     val completedCount = items.count { progressMap[it.id]?.completed == true }
+    val isCatAudioDownloaded = remember(items, audioState.cachedBytes) {
+        viewModel.audioManager.isCategoryAdhkarDownloaded(items)
+    }
+    val isDownloadingCat = categoryId != null && audioState.downloadingSectionId == "cat_$categoryId"
 
     Column(
         modifier = Modifier
@@ -184,6 +190,23 @@ fun DhikrReaderScreen(
                         onBack()
                     },
                     actions = {
+                        if (categoryId != null) {
+                            IconButton(
+                                onClick = {
+                                    if (!isDownloadingCat && !isCatAudioDownloaded) {
+                                        viewModel.downloadCategoryAdhkar(categoryId)
+                                    } else if (isCatAudioDownloaded) {
+                                        viewModel.showMessage("صوتيات $screenTitle محفوظة بالفعل للعمل دون إنترنت.")
+                                    }
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = if (isCatAudioDownloaded) Icons.Rounded.CheckCircle else Icons.Rounded.CloudDownload,
+                                    contentDescription = "حفظ صوتيات القسم بدون نت",
+                                    tint = if (isCatAudioDownloaded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
                         IconButton(onClick = { viewModel.setReaderListMode(!settings.readerListMode) }) {
                             Icon(
                                 imageVector = if (settings.readerListMode) Icons.Rounded.ViewCarousel else Icons.Rounded.ViewAgenda,
@@ -200,6 +223,41 @@ fun DhikrReaderScreen(
                         }
                     }
                 )
+                if (isDownloadingCat) {
+                    LinearProgressIndicator(
+                        progress = { audioState.downloadProgress },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp, vertical = 2.dp)
+                            .height(4.dp)
+                            .clip(RoundedCornerShape(3.dp)),
+                        strokeCap = StrokeCap.Round
+                    )
+                }
+                if ((audioState.isPlaying || audioState.isBuffering) && audioState.activeDhikrId != null) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 18.dp, vertical = 4.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = audioState.modeLabel.ifBlank { "جارٍ التشغيل الصوتي…" },
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                            TextButton(onClick = { viewModel.audioManager.stopAll() }) {
+                                Text("إيقاف")
+                            }
+                        }
+                    }
+                }
                 if (items.isNotEmpty()) {
                     LinearProgressIndicator(
                         progress = { completedCount.toFloat() / items.size.coerceAtLeast(1) },
@@ -255,6 +313,7 @@ fun DhikrReaderScreen(
                     val isDone = progressMap[item.id]?.completed == true
                     val isFav = item.id in favoriteIds
                     val isSpeaking = audioState.isPlaying && audioState.activeDhikrId == item.id
+                    val isBufferingAudio = audioState.isBuffering && audioState.activeDhikrId == item.id
 
                     DhikrCardItem(
                         item = item,
@@ -262,6 +321,7 @@ fun DhikrReaderScreen(
                         isDone = isDone,
                         isFavorite = isFav,
                         isSpeaking = isSpeaking,
+                        isBufferingAudio = isBufferingAudio,
                         showNotes = settings.showScholarlyNotes,
                         fontScale = settings.fontScale,
                         focusMode = false,
@@ -277,7 +337,7 @@ fun DhikrReaderScreen(
                         onToggleFav = { viewModel.toggleFavorite(item.id) },
                         onAddToList = { listPickerForDhikrId = item.id },
                         onToggleAudio = {
-                            viewModel.audioManager.togglePlayDhikr(item.id, item.text, settings.ttsSpeed)
+                            viewModel.audioManager.togglePlayDhikr(item, settings.ttsSpeed)
                         },
                         onAttachAudio = {
                             audioImportDhikrId = item.id
@@ -313,6 +373,7 @@ fun DhikrReaderScreen(
                 val isDone = progressMap[item.id]?.completed == true
                 val isFav = item.id in favoriteIds
                 val isSpeaking = audioState.isPlaying && audioState.activeDhikrId == item.id
+                val isBufferingAudio = audioState.isBuffering && audioState.activeDhikrId == item.id
 
                 Column(
                     modifier = Modifier
@@ -334,6 +395,7 @@ fun DhikrReaderScreen(
                             isDone = isDone,
                             isFavorite = isFav,
                             isSpeaking = isSpeaking,
+                            isBufferingAudio = isBufferingAudio,
                             showNotes = settings.showScholarlyNotes && !focusMode,
                             fontScale = settings.fontScale,
                             focusMode = focusMode,
@@ -356,7 +418,7 @@ fun DhikrReaderScreen(
                             onToggleFav = { viewModel.toggleFavorite(item.id) },
                             onAddToList = { listPickerForDhikrId = item.id },
                             onToggleAudio = {
-                                viewModel.audioManager.togglePlayDhikr(item.id, item.text, settings.ttsSpeed)
+                                viewModel.audioManager.togglePlayDhikr(item, settings.ttsSpeed)
                             },
                             onAttachAudio = {
                                 audioImportDhikrId = item.id
@@ -478,6 +540,7 @@ private fun DhikrCardItem(
     isDone: Boolean,
     isFavorite: Boolean,
     isSpeaking: Boolean,
+    isBufferingAudio: Boolean,
     showNotes: Boolean,
     fontScale: Float,
     focusMode: Boolean,
@@ -594,12 +657,19 @@ private fun DhikrCardItem(
                 ) {
                     Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                         IconButton(onClick = onToggleAudio, modifier = Modifier.size(38.dp)) {
-                            Icon(
-                                imageVector = if (isSpeaking) Icons.Rounded.Stop else Icons.Rounded.VolumeUp,
-                                contentDescription = "قراءة صوتية",
-                                tint = if (isSpeaking) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(20.dp)
-                            )
+                            if (isBufferingAudio) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(18.dp),
+                                    strokeWidth = 2.dp
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = if (isSpeaking) Icons.Rounded.Stop else Icons.Rounded.VolumeUp,
+                                    contentDescription = "قراءة صوتية",
+                                    tint = if (isSpeaking) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
                         }
                         IconButton(onClick = onAttachAudio, modifier = Modifier.size(38.dp)) {
                             Icon(

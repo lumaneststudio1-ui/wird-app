@@ -36,6 +36,7 @@ class ContentCatalogTest {
             assertTrue("Non-empty text for ${item.id}", item.text.isNotBlank())
             assertTrue("Non-empty source for ${item.id}", item.source.isNotBlank())
             assertTrue("Non-empty grade for ${item.id}", item.grade.isNotBlank())
+            assertTrue("Valid audioUrl for ${item.id}", item.audioUrl.startsWith("https://"))
             assertTrue("Valid repeatCount for ${item.id}", item.repeatCount >= 1)
         }
     }

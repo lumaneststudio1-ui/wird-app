@@ -19,7 +19,8 @@ data class DhikrItem(
     val isQuran: Boolean,
     val source: String,
     val grade: String,
-    val virtue: String
+    val virtue: String,
+    val audioUrl: String = ""
 )
 
 data class AdhkarCatalog(

@@ -71,7 +71,8 @@ class ContentRepository(private val context: Context) {
                             isQuran = obj.optBoolean("isQuran", false),
                             source = obj.optString("source", ""),
                             grade = obj.optString("grade", ""),
-                            virtue = obj.optString("virtue", "")
+                            virtue = obj.optString("virtue", ""),
+                            audioUrl = obj.optString("audioUrl", "")
                         )
                     )
                 }

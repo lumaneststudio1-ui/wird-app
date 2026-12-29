@@ -491,6 +491,17 @@ class WirdViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun downloadCategoryAdhkar(categoryId: String) {
+        val catItems = adhkarCatalog.itemsByCategory[categoryId].orEmpty()
+        val catTitle = adhkarCatalog.categoriesById[categoryId]?.title ?: "الأذكار"
+        viewModelScope.launch {
+            val ok = audioManager.downloadCategoryAdhkarForOffline(categoryId, catItems)
+            if (ok) {
+                showMessage("تم حفظ صوتيات $catTitle للعمل دون إنترنت.")
+            }
+        }
+    }
+
     fun importCustomAudioForDhikr(dhikrId: String, uri: Uri) {
         viewModelScope.launch {
             val ok = audioManager.importCustomDhikrAudio(dhikrId, uri)
