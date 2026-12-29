@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">وِرد</string>
+    <string name="widget_name">وِرد — الذكر اليومي</string>
+    <string name="widget_description">يعرض ذكراً موثقاً ونسبة إنجاز وردك اليومي على الشاشة الرئيسية</string>
+</resources>

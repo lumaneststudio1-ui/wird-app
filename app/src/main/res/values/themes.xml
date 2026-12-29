@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_bg">#F7F5F0</color>
+    <color name="widget_border">#DDD7CA</color>
+    <color name="widget_accent">#1B5E4A</color>
+    <color name="widget_accent_soft">#1A1B5E4A</color>
+    <color name="widget_text_primary">#1C1F1D</color>
+    <color name="widget_text_secondary">#5A625E</color>
+
+    <style name="Theme.Wird" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>
